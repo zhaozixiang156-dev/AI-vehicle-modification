@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vehicle Recognition & Modification System</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* ========== Theme Variables ========== */
+        :root {
+            --bg-body: #0a0e1a;
+            --bg-glow-1: #4f46e5;
+            --bg-glow-2: #06b6d4;
+            --bg-container: rgba(17, 24, 39, 0.7);
+            --bg-header: rgba(17, 24, 39, 0.5);
+            --bg-input-area: rgba(17, 24, 39, 0.6);
+            --bg-input: rgba(30, 41, 59, 0.8);
+            --bg-input-focus: rgba(30, 41, 59, 1);
+            --bg-ai-msg: rgba(30, 41, 59, 0.8);
+            --bg-user-msg: linear-gradient(135deg, #4f46e5, #6366f1);
+            --bg-table-head: rgba(79, 70, 229, 0.15);
+            --bg-table-even: rgba(255, 255, 255, 0.02);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-title: #f1f5f9;
+            --text-accent: #60a5fa;
+            --text-placeholder: #64748b;
+            --scrollbar: rgba(148, 163, 184, 0.2);
+            --scrollbar-hover: rgba(148, 163, 184, 0.4);
+            --top-line: linear-gradient(90deg, #4f46e5, #06b6d4, #8b5cf6);
+            --shadow-container: 0 25px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            --shadow-msg-ai: 0 4px 16px rgba(0, 0, 0, 0.2);
+            --shadow-msg-user: 0 6px 20px rgba(79, 70, 229, 0.35);
+        }
+
+        body.light-theme {
+            --bg-body: #f1f5f9;
+            --bg-glow-1: #818cf8;
+            --bg-glow-2: #22d3ee;
+            --bg-container: rgba(255, 255, 255, 0.85);
+            --bg-header: rgba(255, 255, 255, 0.7);
+            --bg-input-area: rgba(255, 255, 255, 0.9);
+            --bg-input: #f8fafc;
+            --bg-input-focus: #ffffff;
+            --bg-ai-msg: #ffffff;
+            --bg-user-msg: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --bg-table-head: #eef2ff;
+            --bg-table-even: #f8fafc;
+            --border-color: rgba(226, 232, 240, 0.8);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-title: #0f172a;
+            --text-accent: #4f46e5;
+            --text-placeholder: #94a3b8;
+            --scrollbar: rgba(148, 163, 184, 0.3);
+            --scrollbar-hover: rgba(100, 116, 139, 0.5);
+            --top-line: linear-gradient(90deg, #6366f1, #06b6d4, #a855f7);
+            --shadow-container: 0 20px 60px rgba(31, 38, 135, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            --shadow-msg-ai: 0 3px 12px rgba(15, 23, 42, 0.06);
+            --shadow-msg-user: 0 4px 14px rgba(99, 102, 241, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 20px;
+            background: var(--bg-body);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body::before,
+        body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.4;
+            z-index: 0;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        body::before {
+            width: 500px;
+            height: 500px;
+            background: var(--bg-glow-1);
+            top: -100px;
+            left: -100px;
+        }
+
+        body::after {
+            width: 600px;
+            height: 600px;
+            background: var(--bg-glow-2);
+            bottom: -150px;
+            right: -150px;
+            animation-delay: -4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -30px) scale(1.05); }
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 860px;
+            height: 92vh;
+            background: var(--bg-container);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border-radius: 28px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-container);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--top-line);
+            z-index: 2;
+        }
+
+        .chat-header {
+            padding: 26px 32px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-header);
+            position: relative;
+        }
+
+        .header-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.4);
+        }
+
+        .title-group {
+            flex: 1;
+        }
+
+        .title-group h1 {
+            font-size: 19px;
+            font-weight: 600;
+            color: var(--text-title);
+            letter-spacing: 0.3px;
+        }
+
+        .title-group p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            font-weight: 400;
+        }
+
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-input);
+            transform: translateY(-1px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            margin-left: 12px;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--scrollbar);
+            border-radius: 3px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: var(--scrollbar-hover);
+        }
+
+        .message {
+            margin-bottom: 28px;
+            max-width: 80%;
+            clear: both;
+            animation: messageIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+        }
+
+        @keyframes messageIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message { float: right; }
+        .ai-message { float: left; }
+
+        .message-box {
+            padding: 16px 22px;
+            border-radius: 20px;
+            line-height: 1.75;
+            font-size: 15px;
+            word-wrap: break-word;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .user-message .message-box {
+            background: var(--bg-user-msg);
+            color: #fff;
+            border-bottom-right-radius: 6px;
+            box-shadow: var(--shadow-msg-user);
+        }
+
+        .ai-message .message-box {
+            background: var(--bg-ai-msg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 6px;
+            box-shadow: var(--shadow-msg-ai);
+            padding-right: 42px;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ai-message:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .copy-btn:hover {
+            background: var(--bg-table-head);
+            color: var(--text-accent);
+        }
+
+        .copy-btn.copied {
+            color: #10b981;
+            opacity: 1;
+        }
+
+        .ai-message h3 {
+            color: var(--text-accent);
+            margin: 16px 0 12px;
+            font-size: 17px;
+            font-weight: 600;
+            padding-left: 12px;
+            border-left: 3px solid #4f46e5;
+        }
+        .ai-message h3:first-child {
+            margin-top: 4px;
+        }
+
+        .ai-message h4 {
+            color: var(--text-primary);
+            margin: 12px 0 8px;
+            font-size: 15.5px;
+            font-weight: 600;
+        }
+
+        .ai-message p { margin: 8px 0; color: var(--text-primary); }
+
+        .ai-message ul, .ai-message ol {
+            padding-left: 24px;
+            margin: 10px 0;
+            color: var(--text-primary);
+        }
+        .ai-message li { margin: 5px 0; }
+
+        .ai-message hr {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin: 16px 0;
+        }
+
+        .ai-message strong {
+            color: var(--text-accent);
+            font-weight: 600;
+        }
+
+        .ai-message table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 14px 0;
+            font-size: 14px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .ai-message table th {
+            background: var(--bg-table-head);
+            color: var(--text-accent);
+            padding: 11px 10px;
+            font-weight: 600;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .ai-message table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            opacity: 0.9;
+        }
+        .ai-message table tr:last-child td {
+            border-bottom: none;
+        }
+        .ai-message table tr:nth-child(even) td {
+            background: var(--bg-table-even);
+        }
+
+        .message-image {
+            width: 220px;
+            height: auto;
+            border-radius: 14px;
+            margin-top: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 22px 28px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-input-area);
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 15px 22px;
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            outline: none;
+            font-size: 15px;
+            resize: none;
+            min-height: 58px;
+            max-height: 160px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+        #message-input::placeholder {
+            color: var(--text-placeholder);
+        }
+        #message-input:focus {
+            border-color: #4f46e5;
+            background: var(--bg-input-focus);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+        }
+
+        .btn {
+            height: 58px;
+            padding: 0 26px;
+            border: none;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+        }
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(79, 70, 229, 0.45);
+        }
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #0d9488, #14b8a6);
+            box-shadow: 0 6px 20px rgba(13, 148, 136, 0.35);
+        }
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(13, 148, 136, 0.45);
+        }
+        .upload-btn:active {
+            transform: translateY(0);
+        }
+
+        #file-input { display: none; }
+
+        .thinking-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .thinking-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            box-shadow: 0 0 8px rgba(79, 70, 229, 0.6);
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .thinking-text {
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 0; }
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+                max-width: 100%;
+            }
+            .chat-header { padding: 18px 20px; }
+            .chat-messages { padding: 20px 16px; }
+            .message { max-width: 85%; }
+            .chat-input { padding: 16px; gap: 8px; }
+            .btn { padding: 0 18px; height: 52px; font-size: 14px; }
+            #message-input { min-height: 52px; }
+            .copy-btn { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="header-icon">🚗</div>
+            <div class="title-group">
+                <h1>AI Vehicle Recognition & Modification</h1>
+                <p>Smart detection · Compliant plans · Professional advice</p>
+            </div>
+            <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+            <div class="status-dot"></div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+            <div class="message ai-message">
+                <div class="message-box">
+                    <button class="copy-btn" onclick="copyMessage(this)" title="Copy text">📋</button>
+                    <h3>Welcome to the Modification Assistant</h3>
+                    <ul>
+                        <li>Upload a car photo → auto detect model + generate structured modification plan</li>
+                        <li>Type a question → get answers about modification, inspection and registration</li>
+                        <li>All plans strictly follow local vehicle regulations. No illegal modifications.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <textarea id="message-input" placeholder="Ask about modification, or upload a car image..."></textarea>
+            <label for="file-input" class="btn upload-btn">📷 Upload Image</label>
+            <input type="file" id="file-input" accept="image/png,image/jpg,image/jpeg,image/bmp">
+            <button class="btn send-btn" id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const fileInput = document.getElementById('file-input');
+        const themeToggle = document.getElementById('themeToggle');
+        let isLoading = false;
+        let thinkTimer = null;
+
+        const THINK_STEPS = [
+            "Reading image data...",
+            "Calling vehicle recognition engine...",
+            "Analyzing vehicle details...",
+            "Generating compliant modification plan...",
+            "Finalizing results..."
+        ];
+
+        // ========== Theme Toggle ==========
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+                themeToggle.textContent = '☀️';
+            } else {
+                themeToggle.textContent = '🌙';
+            }
+        }
+
+        themeToggle.onclick = function() {
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            themeToggle.textContent = isLight ? '☀️' : '🌙';
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        }
+
+        initTheme();
+
+        // ========== Copy Function ==========
+        function copyMessage(btn) {
+            const msgBox = btn.parentElement;
+            const text = msgBox.innerText.replace(/^📋/g, '').trim();
+            navigator.clipboard.writeText(text).then(() => {
+                btn.classList.add('copied');
+                btn.textContent = '✅';
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.textContent = '📋';
+                }, 1500);
+            });
+        }
+
+        messageInput.addEventListener('input', function(){
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+        })
+
+        sendBtn.onclick = sendTextMsg;
+        messageInput.addEventListener('keydown', e => {
+            if(e.key === 'Enter' && !e.shiftKey){
+                e.preventDefault();
+                sendTextMsg();
+            }
+        })
+        fileInput.onchange = uploadCarImage;
+
+        function sendTextMsg(){
+            const text = messageInput.value.trim();
+            if(!text || isLoading) return;
+            addPlainMsg(text, 'user');
+            messageInput.value = '';
+            messageInput.style.height = '58px';
+            isLoading = true;
+            const loadDom = startThinking();
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: text})
+            })
+            .then(res => res.json())
+            .then(data => {
+                stopThinking(loadDom);
+                addMdMessage(data.reply, 'ai');
+                isLoading = false;
+            })
+        }
+
+        function uploadCarImage(e){
+            const file = e.target.files[0];
+            if(!file || isLoading) return;
+            isLoading = true;
+            const loadDom = startThinking();
+            const reader = new FileReader();
+
+            reader.onload = function(ev){
+                const base64Str = ev.target.result;
+                addPlainMsg('', 'user', base64Str);
+                
+                fetch('/api/car_modification', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({image_base64: base64Str})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    stopThinking(loadDom);
+                    const mdContent = `### Vehicle Profile
+- Model: ${data.car_info.model}
+- Year: ${data.car_info.year}
+- Confidence: ${data.car_info.confidence}
+
+${data.modification_plan}`;
+                    addMdMessage(mdContent, 'ai');
+                    isLoading = false;
+                })
+            }
+            reader.readAsDataURL(file);
+            fileInput.value = '';
+        }
+
+        function addPlainMsg(text, sender, imgSrc = ''){
+            const wrap = document.createElement('div');
+            wrap.className = `message ${sender}-message`;
+            const box = document.createElement('div');
+            box.className = 'message-box';
+            box.innerText = text;
+            wrap.appendChild(box);
+            if(imgSrc){
+                const img = new Image();
+                img.className = 'message-image';
+                img.src = imgSrc;
+                wrap.appendChild(img);
+            }
+            chatMessages.appendChild(wrap);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addMdMessage(mdText, sender){
+            const wrap = document.createElement('div');
+            wrap.className = `message ${sender}-message`;
+            const box = document.createElement('div');
+            box.className = 'message-box';
+            
+            if(sender === 'ai') {
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'copy-btn';
+                copyBtn.title = 'Copy text';
+                copyBtn.textContent = '📋';
+                copyBtn.onclick = function() { copyMessage(this); };
+                box.appendChild(copyBtn);
+            }
+            
+            const content = document.createElement('div');
+            content.innerHTML = marked.parse(mdText);
+            box.appendChild(content);
+            wrap.appendChild(box);
+            chatMessages.appendChild(wrap);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function startThinking(){
+            const div = document.createElement('div');
+            div.className = 'message ai-message';
+            div.innerHTML = `
+                <div class="message-box">
+                    <div class="thinking-box">
+                        <div class="thinking-dot"></div>
+                        <div class="thinking-text">${THINK_STEPS[0]}</div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            let stepIndex = 0;
+            thinkTimer = setInterval(() => {
+                stepIndex++;
+                if(stepIndex < THINK_STEPS.length){
+                    const textEl = div.querySelector('.thinking-text');
+                    textEl.style.opacity = '0';
+                    setTimeout(() => {
+                        textEl.textContent = THINK_STEPS[stepIndex];
+                        textEl.style.opacity = '1';
+                    }, 150);
+                }
+            }, 900);
+
+            return div;
+        }
+
+        function stopThinking(el){
+            if(thinkTimer){
+                clearInterval(thinkTimer);
+                thinkTimer = null;
+            }
+            if(el && el.parentNode){
+                el.remove();
+            }
+        }
+    </script>
+</body>
+</html>
